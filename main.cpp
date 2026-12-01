@@ -172,5 +172,3 @@ void opcontrol() {
         pros::delay(20);
     }
 }
-
-drivetrain is 18 inches and 15 inches

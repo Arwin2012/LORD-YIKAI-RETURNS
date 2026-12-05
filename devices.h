@@ -1,9 +1,9 @@
 #include "lemlib/api.hpp" // IWYU pragma: keep
 
 // left motor group
-pros::MotorGroup left_motor_group({-1, 2}, pros::MotorGears::green);
+pros::MotorGroup left_motor_group({1, -2}, pros::MotorGears::green);
 // right motor group
-pros::MotorGroup right_motor_group({4, -5}, pros::MotorGears::green);
+pros::MotorGroup right_motor_group({-4, 5}, pros::MotorGears::green);
 
 // drivetrain settings
 lemlib::Drivetrain drivetrain(&left_motor_group, // left motor group
@@ -61,7 +61,6 @@ pros::Motor claw_motor(6);
 pros::Motor left_bar_motor(8);
 pros::Motor right_bar_motor(9);
 
-// Set motors to hold their positions when stopped
 inline void initialize_bar_motor_brakes() {
     left_bar_motor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
     right_bar_motor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);

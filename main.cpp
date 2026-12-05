@@ -28,7 +28,8 @@ void initialize() {
 	pros::lcd::initialize();
 	pros::lcd::set_text(1, "VEX Override");
 	pros::lcd::register_btn1_cb(on_center_button);
-	initialize_bar_motor_brakes(); // initialize the bar motors to hold their positions when stopped
+	left_bar_motor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    right_bar_motor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD); // initialize the bar motors to hold their positions when stopped
 	chassis.calibrate();  // calibrate the chassis sensors
 }
 
@@ -77,18 +78,28 @@ void autonomous() {
  * operator control task will be stopped. Re-enabling the robot will restart the
  * task, not resume it from where it left off.
  */
+
+
+
+const int claw_velocity = 100;
+const double claw_open_position = 20;// temporary claw values in degree
+const double claw_closed_position = 185;// temporary claw values in degree
+//caculate difference
+const double claw_rotation =
+    fabs(claw_closed_position - claw_open_position);
+
 void liftControl(pros::Controller& master) {
 
     if (master.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
-		left_bar_motor.move(100);
-		right_bar_motor.move(100);
+		left_bar_motor.move(110);
+		right_bar_motor.move(110);
         // Raise DR4B
     }
     else if (master.get_digital(pros::E_CONTROLLER_DIGITAL_R2)) {
-		left_bar_motor.move(-100);
-		right_bar_motor.move(-100);
+		left_bar_motor.move(-40);
+        right_bar_motor.move(-40);
         // Lower DR4B
-    }
+    }  
     else {
 		left_bar_motor.move(0);
 		right_bar_motor.move(0);
@@ -98,15 +109,15 @@ void liftControl(pros::Controller& master) {
 
 }
 
-const double claw_open_position = 0;
-const double claw_closed_position = 120;
-const int claw_velocity = 100;
 
-const double claw_open_position = 20;// temporary claw values
-const double claw_closed_position = 185;// temporary claw values
-//caculate difference
-const double claw_rotation =
-    fabs(claw_closed_position - claw_open_position);
+void displayBarPositions() {
+    double left_position = left_bar_motor.get_position();
+    double right_position = right_bar_motor.get_position();
+
+    pros::lcd::print(3, "Left: %.1f deg", left_position);
+    pros::lcd::print(4, "Right: %.1f deg", right_position);
+}
+
 
 void clawControl(pros::Controller& master) {
 
@@ -126,19 +137,12 @@ void clawControl(pros::Controller& master) {
 }// temporary claw values
 
 
-int applyDeadband(int value) {
-    if (value > -5 && value < 5) {
-        return 0;
-    }
-
-    return value;
-}
 
 
 void displayClawPosition() {
     double claw_position = claw_motor.get_position();
 
-    pros::lcd::print(3, "Claw: %.1f degrees", claw_position);
+    pros::lcd::print(5, "Claw: %.1f degrees", claw_position);
 }
 
 void opcontrol() {
@@ -148,25 +152,35 @@ void opcontrol() {
     while (true) {
 		clawControl(master);//controls the claw motor button on controller
 		liftControl(master);//controls the lift motors button on controller
-        int dir = applyDeadband(master.get_analog(ANALOG_LEFT_Y));
-		int turn = applyDeadband(master.get_analog(ANALOG_RIGHT_X));
+        
+        int dir = master.get_analog(ANALOG_LEFT_Y);
+        int turn = master.get_analog(ANALOG_RIGHT_X);
 
-        // Calculate the power for each side
+        // Calculate power for each side
         int left_power = dir - turn;
         int right_power = dir + turn;
 
-        // Keep motor commands within -127 to 127
-        if (left_power > 127) left_power = 127;
-        if (left_power < -127) left_power = -127;
+        // Send commands to drivetrain      
 
-        if (right_power > 127) right_power = 127;
-        if (right_power < -127) right_power = -127;
-
-        // Send commands to the drivetrain
         left_motor_group.move(left_power);
         right_motor_group.move(right_power);
 
 		displayClawPosition();
+		displayBarPositions();	
+        // Controller input diagnostic
+        pros::lcd::print(7, "Left Y: %d",
+        master.get_analog(ANALOG_LEFT_Y));
+
+        pros::lcd::print(6, "Right X: %d",
+        master.get_analog(ANALOG_RIGHT_X));
+
+        pros::lcd::print(8, "R1: %d R2: %d",
+        master.get_digital(pros::E_CONTROLLER_DIGITAL_R1),
+        master.get_digital(pros::E_CONTROLLER_DIGITAL_R2));
+        // Run the loop every 20 milliseconds
+        pros::delay(20);
+    }
+}
 
         // Run the loop every 20 milliseconds
         pros::delay(20);
